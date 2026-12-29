@@ -1,0 +1,40 @@
+name: Check
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: node trials.mjs
+      - name: Verify the bilingual fixture pack
+        run: node trials.mjs --pack sample-pack-ar.json --out=arabic-report.html --json=arabic-summary.json
+      - name: Confirm that a deliberate failure fails CI
+        run: |
+          set +e
+          node trials.mjs --negative-control --out=negative-report.html
+          code=$?
+          set -e
+          test "$code" -eq 1
+      - name: Confirm that the run comparison flags a new failure
+        run: |
+          node trials.mjs --out=before.html --json=before.json
+          node compare.mjs before.json before.json
+          set +e
+          node trials.mjs --negative-control --out=after.html --json=after.json
+          test $? -eq 1 || exit 1
+          node compare.mjs before.json after.json --out comparison.html
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '1 new failure' comparison.html
