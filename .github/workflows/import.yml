@@ -1,0 +1,21 @@
+name: import
+on:
+  push:
+    paths: ['.github/workflows/import.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          archive='skill-trials-source.zip'
+          echo "5984459b747f2fe87dc95f0fc1b97a6ede25875e12339687fb95303fe73f2289  $archive" | sha256sum -c -
+          unzip -o "$archive"
+          git rm -q -- "$archive"
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Add the source"
+          git push
