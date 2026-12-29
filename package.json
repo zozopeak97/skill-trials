@@ -1,0 +1,10 @@
+{
+  "name": "skill-trials",
+  "private": true,
+  "scripts": {
+    "test": "node --test && node browser-check.cjs previews"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

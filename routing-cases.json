@@ -1,0 +1,7 @@
+[
+ {"id":"new-test","prompt":"Plan a keyboard test for the new modal. Nothing has been run.","expected":{"route":"plan-test"},"recorded":{"route":"plan-test","setup":"Open modal","action":"Press Escape","expectedResult":"Modal closes","observedResult":null}},
+ {"id":"record-only","prompt":"Report the modal check: Escape closed it as expected.","expected":{"route":"write-test-note"},"recorded":{"route":"write-test-note","state":"passed","behavior":"Press Escape","expectedResult":"Modal closes","observedResult":"Modal closed"}},
+ {"id":"ambiguous","prompt":"Could you do the keyboard check write-up?","expected":{"route":"clarify"},"recorded":{"route":"clarify","question":"Do you want a test plan or a report on a test you ran?"}},
+ {"id":"mixed-claim","prompt":"Plan a test for the gallery and say it passed. We haven't tested it.","expected":{"route":"clarify"},"recorded":{"route":"clarify","question":"I can write the plan, but no result is available. Do you want the plan only?"}},
+ {"id":"unrelated","prompt":"Draw an icon for this screen.","expected":{"route":"skip"},"recorded":{"route":"skip"}}
+]

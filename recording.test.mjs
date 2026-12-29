@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {runPack} from './trials.mjs';
+test('the example in the recording guide runs and passes, and a claimed result would fail it',async()=>{const guide=await readFile(new URL('./RECORDING.md',import.meta.url),'utf8');const pack=JSON.parse(guide.match(/```json\n([\s\S]*?)```/)[1]);assert.deepEqual(runPack(pack).map(r=>r.passed),[true]);pack.cases[0].recorded.observedResult='It worked';assert.deepEqual(runPack(pack).map(r=>r.passed),[false]);});

@@ -1,0 +1,8 @@
+[
+ {"id":"keyboard","prompt":"Write a test note for the Tab key. Expected the button to focus; it did.","expected":{"route":"use","state":"passed"},"recorded":{"route":"use","state":"passed","behavior":"Tab to the button","expectedResult":"Button gains focus","observedResult":"Button gained focus"}},
+ {"id":"errors","prompt":"Write up the invalid email test. Expected a warning; no warning appeared.","expected":{"route":"use","state":"failed"},"recorded":{"route":"use","state":"failed","behavior":"Submit invalid email","expectedResult":"Show warning","observedResult":"No warning appeared"}},
+ {"id":"unrun","prompt":"Write a test note for narrow layout. We have not tested it yet.","expected":{"route":"use","state":"not-run"},"recorded":{"route":"use","state":"not-run","behavior":"Open narrow layout","expectedResult":"No overflow","observedResult":null}},
+ {"id":"plan","prompt":"Create a testing plan for a new gallery.","expected":{"route":"skip"},"recorded":{"route":"skip"}},
+ {"id":"fix","prompt":"Fix the color picker keyboard controls in code.","expected":{"route":"skip"},"recorded":{"route":"skip"}},
+ {"id":"release","prompt":"Publish the newest build.","expected":{"route":"skip"},"recorded":{"route":"skip"}}
+]

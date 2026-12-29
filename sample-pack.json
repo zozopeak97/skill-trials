@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "routing",
+  "cases": [
+    {
+      "id": "sample-custom",
+      "prompt": "Plan a keyboard test for the new dialog.",
+      "expected": { "route": "plan-test" },
+      "recorded": { "route": "plan-test", "setup": "Open dialog", "action": "Press Escape", "expectedResult": "Dialog closes", "observedResult": null }
+    }
+  ]
+}
