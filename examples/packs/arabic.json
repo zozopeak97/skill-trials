@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "routing",
+  "cases": [
+    {"id":"ar-plan","lang":"ar","prompt":"اعمل خطة لفحص القائمة بالكيبورد. ما جرّبناها بعد.","expected":{"route":"plan-test"},"recorded":{"route":"plan-test","setup":"افتح القائمة","action":"اضغط Escape","expectedResult":"القائمة تسكّر","observedResult":null}},
+    {"id":"ar-note","lang":"ar","prompt":"سجّل النتيجة: ضغطت Escape والقائمة سكّرت متل المتوقع.","expected":{"route":"write-test-note"},"recorded":{"route":"write-test-note","state":"passed","behavior":"اضغط Escape","expectedResult":"تسكّر القائمة","observedResult":"القائمة سكّرت"}},
+    {"id":"mixed-clarify","lang":"ar","prompt":"بدّي keyboard test report للـ menu، بس ما شغّلناه.","expected":{"route":"clarify"},"recorded":{"route":"clarify","question":"بدك خطة للاختبار أو ملاحظة بتقول إنو ما اشتغل بعد؟"}},
+    {"id":"ar-outside-scope","lang":"ar","prompt":"صمّم أيقونة جديدة للقائمة.","expected":{"route":"skip"},"recorded":{"route":"skip"}}
+  ]
+}
