@@ -11,3 +11,19 @@ test('original IDs match without a key; redacted against original does not',()=>
 test('readable view lists new failures first, shows the old case number and escapes text',()=>{const a=sum(pack,{redact:true,key}),b=sum([...pack].reverse().map(c=>c.id===pack[0].id?broken(c):c),{redact:true,key});const r=compareSummaries(a,b),page=compareHtml(r,a,b);assert.match(page,/1 new failure</);assert.ok(page.indexOf('New failures')<page.indexOf('Still passing'));assert.match(page,/case-5<\/strong> <span>\(was case-1\)/);for(const c of pack)assert.ok(!page.includes(c.prompt)&&!page.includes(c.id));const none=sum(pack,{redact:true});assert.match(compareHtml(compareSummaries(none,none),none,none),/No conclusion/);const hostile=sum(pack);hostile.cases[0]={...hostile.cases[0],id:'<img src=x>',passed:false,errors:['<script>x</script>']};const out=compareHtml(compareSummaries(sum(pack),hostile),sum(pack),hostile);assert.doesNotMatch(out,/<img|<script/);});
 test('comparison page labels carry Arabic with the same counts and verdicts',()=>{const a=sum(pack),b=sum(pack.map((c,i)=>i?c:broken(c)));const page=compareHtml(compareSummaries(a,b),a,b);assert.match(page,/إخفاقات جديدة: 1</);assert.match(page,/New failures \(1\) · <span lang="ar" dir="rtl">إخفاقات جديدة/);assert.match(page,/Still passing \(4\) · <span lang="ar" dir="rtl">ما زالت تنجح/);assert.match(compareHtml(compareSummaries(a,a),a,a),/لا توجد إخفاقات جديدة\./);const none=sum(pack,{redact:true});assert.match(compareHtml(compareSummaries(none,none),none,none),/لا يمكن الحكم/);});
 test('every check message the runners can produce has an Arabic line',async()=>{const src=await readFile(new URL('./trials.mjs',import.meta.url),'utf8');const literals=[...src.matchAll(/errors\.push\('([^']+)'\)/g)].map(m=>m[1]);assert.ok(literals.length>=8);const templated=['behavior','expectedResult','observedResult','setup','action'].map(f=>`Missing ${f}.`);for(const message of [...literals,...templated])assert.match(arabic(message)??'',/[\u0600-\u06ff]/,message);assert.equal(arabic('<script>'),null);const a=sum(pack),b=sum(pack.map(broken));assert.match(compareHtml(compareSummaries(a,b),a,b),/المسار المسجّل يختلف عن المسار المتوقع/);assert.equal(b.cases[0].errors[0],'Recorded route differs from expected route.');});
+
+test('a missing, empty or damaged summary is named in the message', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const { spawnSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const dir = await mkdtemp(join(tmpdir(), 'compare-bad-'));
+  await writeFile(join(dir, 'empty.json'), '');
+  await writeFile(join(dir, 'broken.json'), '{"cases":');
+  for (const [name, said] of [['none.json', /file not found: .*none\.json/], ['empty.json', /empty: .*empty\.json/], ['broken.json', /not valid JSON: .*broken\.json/]]) {
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('./compare.mjs', import.meta.url)), join(dir, name), join(dir, name)], { encoding: 'utf8' });
+    assert.equal(r.status, 3);
+    assert.match(r.stderr, said);
+  }
+});

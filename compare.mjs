@@ -50,7 +50,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
   const {values,positionals:paths}=parseArgs({options:{out:{type:'string'}},allowPositionals:true});
   if(paths.length!==2)throw Error('Usage: node compare.mjs before.json after.json [--out report.html]');
   if(values.out){const real=p=>realpath(p).catch(e=>{if(e.code!=='ENOENT')throw e;return resolve(p);});if((await Promise.all(paths.map(real))).includes(await real(values.out)))throw Error('The report path must differ from both summaries.');}
-  const [before,after]=await Promise.all(paths.map(async p=>{const s=await stat(p);if(!s.isFile()||s.size>512_000)throw Error('Summary must be a local JSON file at most 512 KB.');return JSON.parse(await readFile(p,'utf8'));}));
+  const [before,after]=await Promise.all(paths.map(async p=>{const s=await stat(p).catch(e=>{throw Error(e.code==='ENOENT'?`file not found: ${p}`:`could not open ${p} (${e.code})`);});if(!s.isFile()||s.size>512_000)throw Error(`Summary must be a local JSON file at most 512 KB: ${p}`);const source=await readFile(p,'utf8');if(!source.trim())throw Error(`the summary file is empty: ${p}`);try{return JSON.parse(source);}catch{throw Error(`the summary is not valid JSON: ${p}`);}}));
   const result=compareSummaries(before,after);
   if(values.out)await writeFile(values.out,compareHtml(result,before,after));
   console.log(JSON.stringify(result,null,2));process.exitCode=exitCode(result);
