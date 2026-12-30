@@ -4,6 +4,8 @@ Repeatable checks on recorded outputs of agent skills, with English and Arabic c
 
 <p dir="rtl" lang="ar">فحوصات قابلة للتكرار لمخرجات مسجّلة من مهارات الوكلاء، بحالات عربية وإنكليزية. يفحص ما سجّلته، ولا يشغّل أي نموذج.</p>
 
+![The sample report: recorded cases and how many passed](screenshot.png)
+
 ## Try it
 
 You need Node.js 22 or newer. Nothing is uploaded anywhere.
