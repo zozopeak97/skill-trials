@@ -14,3 +14,8 @@ test('custom packs enforce version and format, JSON summary omits prompt and rec
 test('Arabic pack accepts mixed prompts, keeps RTL metadata in HTML, and omits prompts in JSON',async()=>{const pack=JSON.parse(await readFile(new URL('./sample-pack-ar.json',import.meta.url),'utf8'));const r=runPack(pack);assert.deepEqual(r.map(x=>x.route),['plan-test','write-test-note','clarify','skip']);assert.equal(summarize(r).passed,4);assert.match(html(r),/lang="ar" dir="auto"/);assert.equal(Object.hasOwn(summarize(r).cases[0],'prompt'),false);const bad=structuredClone(pack);bad.cases[2].recorded.question='';assert.equal(summarize(runPack(bad)).failed,1);});
 
 test('redacted reports suppress prompt and identifying case ID while keeping failure detail',()=>{const forged=structuredClone(mixed[0]);forged.id='unique-private-id';forged.prompt='unique-private-prompt';forged.recorded.observedResult='unique-private-output';const r=runRouting([forged]);const settings={redact:true};const rendered=html(r,settings), summary=JSON.stringify(summarize(r,settings));assert.doesNotMatch(rendered+summary,/unique-private/);assert.match(rendered,/Case 1/);assert.match(rendered,/A plan cannot claim/);assert.match(summary,/case-1/);assert.equal(summarize(r,settings).failed,1);});
+
+test('Arabic case names in the repeat warning keep their own order', () => {
+  const rows = run([0, 1].map(i => ({ id: `حالة ${i + 1}`, prompt: 'same', expected: { route: 'skip' }, recorded: { route: 'skip' } })));
+  assert.match(html(rows), /same prompt in <bdi>حالة 1<\/bdi>, <bdi>حالة 2<\/bdi>/);
+});
