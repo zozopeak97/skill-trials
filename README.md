@@ -12,7 +12,7 @@ You need Node.js 22 or newer. Nothing is uploaded anywhere.
 node trials.mjs --out=trials.html
 ```
 
-Open `trials.html`. All 11 sample cases should pass. Add `--brief en` or `--brief ar` for a few lines to paste into a chat, or `--failed-only` to list only failures. `node folder.mjs packs/` runs a folder of packs; add `--json before.json` to save the totals and `--since before.json` next time. See [RECORDING.md](RECORDING.md) to add your own case.
+Open `trials.html`. All 11 sample cases should pass. Add `--brief en` or `--brief ar` for a few lines to paste into a chat, or `--failed-only` to list only failures. `node folder.mjs examples/packs` runs a folder of packs and says how to fix any it rejects; add `--json before.json` to save the totals and `--since before.json` next time. See [RECORDING.md](RECORDING.md) to add your own case.
 
 ## Details
 
@@ -57,5 +57,11 @@ node trials.mjs --out=trials.html
 ```
 
 افتح `trials.html`. يجب أن تنجح الحالات الإحدى عشرة كلها. أضف `--brief ar` لتحصل على أسطر قصيرة تلصقها في أي محادثة.
+
+لتشغيل مجلد حزم كامل:
+
+```sh
+node folder.mjs examples/packs
+```
 
 </div>

@@ -24,3 +24,12 @@ test('saved totals can be compared by pack name, and hidden names are refused',a
  assert.equal(go('--since',before,'--hide-prompts').status,3);assert.equal(go('--json',join(dir,'x.json')).status,3);
  const hidden=join(root,'hidden.json');go('--hide-prompts','--json',hidden);assert.match(go('--since',hidden).stderr,/without --hide-prompts/);
 });
+
+test('each kind of rejected pack gets a next step that matches the real error',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'hint-'));
+ const files={'a.json':'{secret','b.json':'{"version":2}','c.json':'{"version":1,"kind":"routing","cases":[]}','d.json':'{"version":1,"kind":"routing","cases":[{"id":"secret-x"}]}','e.json':' '.repeat(600_000)};
+ for(const [n,body] of Object.entries(files))await writeFile(join(root,n),body);
+ const lines=folderText(await runFolder(root,{redact:true})).split('\n').filter(l=>l.startsWith('  To fix:'));
+ assert.equal(lines.length,5);for(const [i,word] of [/quote, comma/,/"version": 1/,/at least one case/,/cases named above/,/512 KB/].entries())assert.match(lines[i],word);
+ assert.doesNotMatch(lines.join(' '),/secret/);
+});

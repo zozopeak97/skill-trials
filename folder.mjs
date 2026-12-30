@@ -38,8 +38,18 @@ export function folderDiff(old,now){
  for(const name of before.keys()){lines.push(`MISSING PACK ${name}`);worse=true;}
  return {worse,text:[...(lines.length?lines:['No change in failures, packs or case counts.']),`Passed before ${old.passed}/${old.total}, now ${now.passed}/${now.total}.`].join('\n')};
 }
+// One plain next step for a rejected pack. It never repeats anything from inside the file.
+export function fixHint(error){
+ if(error==='Not valid JSON.')return 'Open the file in an editor that checks JSON and look for a missing quote, comma or bracket.';
+ if(error.startsWith('Not a regular file'))return 'Put a real file in the folder, not a link, and keep it at 512 KB or less.';
+ if(error.startsWith('Could not read'))return 'Check that the file can be opened by your user.';
+ if(error.startsWith('Expected a version 1'))return 'Set "version": 1, "kind" to "note" or "routing", and "cases" to a list of up to 250.';
+ if(error.startsWith('At least one'))return 'Add at least one case. See RECORDING.md.';
+ if(error.startsWith('Invalid'))return 'Edit the cases named above. RECORDING.md shows the fields each one needs.';
+ return 'Compare the pack with sample-pack.json.';
+}
 export function folderText(s){
- return [...s.packs.map(p=>p.error?`REJECTED ${p.name}: ${p.error.split('\n').join(' ')}`:`${p.failed?'FAIL':'PASS'} ${p.name}: ${p.passed}/${p.total}${p.failures.length?` (${p.failures.slice(0,5).join(', ')}${p.failures.length>5?', ...':''})`:''}`),
+ return [...s.packs.map(p=>p.error?`REJECTED ${p.name}: ${p.error.split('\n').join(' ')}\n  To fix: ${fixHint(p.error)}`:`${p.failed?'FAIL':'PASS'} ${p.name}: ${p.passed}/${p.total}${p.failures.length?` (${p.failures.slice(0,5).join(', ')}${p.failures.length>5?', ...':''})`:''}`),
   `Total: ${s.passed}/${s.total} cases passed in ${s.packs.length-s.rejected} packs, ${s.rejected} rejected.`].join('\n');
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
