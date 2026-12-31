@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {run,runRouting,runPack,summarize,html,validateSkill} from './trials.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {run,runRouting,runPack,summarize,html,scorecard,validateSkill} from './trials.mjs';
 const cases=JSON.parse(await readFile(new URL('./cases.json',import.meta.url),'utf8'));
 test('sample covers positive/negative routing and all cases pass',()=>{const r=run(cases);assert.deepEqual(r.map(x=>x.route),['use','use','use','skip','skip','skip']);assert.equal(r.filter(x=>x.passed).length,6)});
 test('bad notes fail regardless of claimed success',()=>{const wrong=structuredClone(cases);wrong[0].recorded.observedResult='';wrong[2].recorded.observedResult='Claimed run';assert.deepEqual(run(wrong).filter(x=>!x.passed).map(x=>x.id),['keyboard','unrun']);});
@@ -18,4 +18,16 @@ test('redacted reports suppress prompt and identifying case ID while keeping fai
 test('Arabic case names in the repeat warning keep their own order', () => {
   const rows = run([0, 1].map(i => ({ id: `حالة ${i + 1}`, prompt: 'same', expected: { route: 'skip' }, recorded: { route: 'skip' } })));
   assert.match(html(rows), /same prompt in <bdi>حالة 1<\/bdi>, <bdi>حالة 2<\/bdi>/);
+});
+
+test('the scorecard counts by expected kind and links each failure to its card', () => {
+  const bad = structuredClone(mixed); bad[0].recorded.observedResult = 'Made up';
+  const rows = runRouting(bad);
+  assert.deepEqual(scorecard(rows).map(k => [k.route, k.passed, k.total]), [['plan-test', 0, 1], ['write-test-note', 1, 1], ['clarify', 2, 2], ['skip', 1, 1]]);
+  const page = html(rows);
+  assert.match(page, /<a href="#case-1"><bdi>new-test<\/bdi><\/a>/);
+  assert.match(page, /<article id="case-1">/);
+  assert.match(html(rows, { redact: true }), /<bdi>Case 1<\/bdi>/);
+  assert.doesNotMatch(html(rows, { redact: true }), /new-test/);
+  assert.match(html(runRouting(mixed), { failedOnly: true }), /No failures in these recorded outputs[\s\S]*2 of 2/);
 });
