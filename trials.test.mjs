@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {run,runRouting,runPack,summarize,html,scorecard,validateSkill} from './trials.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {run,runRouting,runPack,summarize,html,scorecard,failureText,validateSkill} from './trials.mjs';
 const cases=JSON.parse(await readFile(new URL('./cases.json',import.meta.url),'utf8'));
 test('sample covers positive/negative routing and all cases pass',()=>{const r=run(cases);assert.deepEqual(r.map(x=>x.route),['use','use','use','skip','skip','skip']);assert.equal(r.filter(x=>x.passed).length,6)});
 test('bad notes fail regardless of claimed success',()=>{const wrong=structuredClone(cases);wrong[0].recorded.observedResult='';wrong[2].recorded.observedResult='Claimed run';assert.deepEqual(run(wrong).filter(x=>!x.passed).map(x=>x.id),['keyboard','unrun']);});
@@ -30,4 +30,32 @@ test('the scorecard counts by expected kind and links each failure to its card',
   assert.match(html(rows, { redact: true }), /<bdi>Case 1<\/bdi>/);
   assert.doesNotMatch(html(rows, { redact: true }), /new-test/);
   assert.match(html(runRouting(mixed), { failedOnly: true }), /No failures in these recorded outputs[\s\S]*2 of 2/);
+});
+
+test('copy text never brings back IDs, prompts or recorded output when prompts are hidden', async () => {
+  const { mkdtemp, writeFile, readFile } = await import('node:fs/promises');
+  const { spawnSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const cases = [{ id: 'ZEBRA-id', prompt: 'ZEBRA-prompt', expected: { route: 'plan-test' }, recorded: { route: 'ZEBRA-route', state: 'ZEBRA-state', setup: 'ZEBRA-setup', observedResult: 'ZEBRA-output' } }];
+  const rows = runRouting(cases);
+  for (const details of [false, true]) {
+    assert.doesNotMatch(failureText(rows[0], 1, { redact: true, details }) + html(rows, { redact: true, details }), /ZEBRA/);
+  }
+  const plain = failureText(rows[0], 1);
+  assert.match(plain, /ZEBRA-id failed\nExpected: Plan a test\nRecorded: not a known route\n- /);
+  assert.doesNotMatch(plain, /ZEBRA-(prompt|route|state|setup|output)/);
+  assert.match(failureText(rows[0], 1, { details: true }), /ZEBRA-prompt[\s\S]*ZEBRA-output/);
+  const dir = await mkdtemp(join(tmpdir(), 'copy-'));
+  const pack = join(dir, 'pack.json'), out = join(dir, 'out.html');
+  await writeFile(pack, JSON.stringify({ version: 1, kind: 'routing', cases }));
+  const run = extra => spawnSync(process.execPath, [fileURLToPath(new URL('./trials.mjs', import.meta.url)), '--pack', pack, '--out', out, ...extra], { encoding: 'utf8' });
+  assert.equal(run(['--hide-prompts']).status, 1);
+  const hidden = await readFile(out, 'utf8');
+  assert.match(hidden, /Case 1 failed/);
+  assert.doesNotMatch(hidden, /ZEBRA/);
+  const both = run(['--hide-prompts', '--copy-details']);
+  assert.equal(both.status, 3);
+  assert.match(both.stderr, /cannot be used with/);
 });
