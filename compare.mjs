@@ -45,12 +45,23 @@ export function compareHtml(result,before,after){
 :root{font:16px system-ui;background:#13121b;color:#f8f2ff}body{max-width:820px;margin:0 auto;padding:clamp(20px,5vw,60px)}h1{font:clamp(2.4rem,8vw,4rem)/1.05 Georgia,serif;margin:.3em 0}h2{font-size:1.1rem}p,span{color:#d6c9e2}output{display:inline-block;background:#311f47;color:#f0d6ff;padding:.35em .7em;border-radius:5px;font-weight:700}section{border:1px solid #4c3b60;border-radius:12px;padding:0 16px 6px;margin:14px 0;background:#20192a;overflow-wrap:anywhere}.new{border-color:#ffb3c2}.new h2{color:#ffb3c2}li{margin:6px 0}.ar{display:block}
 </style><main><h1>Run comparison</h1><p class="title-ar" lang="ar" dir="rtl">مقارنة التشغيلين</p><output>${verdict}</output><p class="verdict-ar" lang="ar" dir="rtl">${verdictAr}</p><p>${how}</p><p lang="ar" dir="rtl">${howAr}</p>${section('new',['New failures','إخفاقات جديدة'],result.regressions,now,true)}${section('un-after',['Unmatched in the new run','غير مطابقة في التشغيل الجديد'],result.unmatchedAfter,now,true)}${section('un-before',['Unmatched in the old run','غير مطابقة في التشغيل القديم'],result.unmatchedBefore,then)}${section('failing',['Still failing','ما زالت تفشل'],result.stillFailing,now,true)}${section('fixed',['Fixed','تم إصلاحها'],result.fixed,now)}${section('passing',['Still passing','ما زالت تنجح'],result.stillPassing,now)}</main></html>`;
 }
+export async function sameFile(out,paths){
+ const real=p=>realpath(p).catch(e=>{if(e.code!=='ENOENT')throw e;return resolve(p);});
+ return (await Promise.all(paths.map(real))).includes(await real(out));
+}
+export async function readSummary(p){
+ const s=await stat(p).catch(e=>{throw Error(e.code==='ENOENT'?`file not found: ${p}`:`could not open ${p} (${e.code})`);});
+ if(!s.isFile()||s.size>512_000)throw Error(`Summary must be a local JSON file at most 512 KB: ${p}`);
+ const source=await readFile(p,'utf8');
+ if(!source.trim())throw Error(`the summary file is empty: ${p}`);
+ try{return JSON.parse(source);}catch{throw Error(`the summary is not valid JSON: ${p}`);}
+}
 if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
  try{
   const {values,positionals:paths}=parseArgs({options:{out:{type:'string'}},allowPositionals:true});
   if(paths.length!==2)throw Error('Usage: node compare.mjs before.json after.json [--out report.html]');
-  if(values.out){const real=p=>realpath(p).catch(e=>{if(e.code!=='ENOENT')throw e;return resolve(p);});if((await Promise.all(paths.map(real))).includes(await real(values.out)))throw Error('The report path must differ from both summaries.');}
-  const [before,after]=await Promise.all(paths.map(async p=>{const s=await stat(p).catch(e=>{throw Error(e.code==='ENOENT'?`file not found: ${p}`:`could not open ${p} (${e.code})`);});if(!s.isFile()||s.size>512_000)throw Error(`Summary must be a local JSON file at most 512 KB: ${p}`);const source=await readFile(p,'utf8');if(!source.trim())throw Error(`the summary file is empty: ${p}`);try{return JSON.parse(source);}catch{throw Error(`the summary is not valid JSON: ${p}`);}}));
+  if(values.out&&await sameFile(values.out,paths))throw Error('The report path must differ from both summaries.');
+  const [before,after]=await Promise.all(paths.map(readSummary));
   const result=compareSummaries(before,after);
   if(values.out)await writeFile(values.out,compareHtml(result,before,after));
   console.log(JSON.stringify(result,null,2));process.exitCode=exitCode(result);

@@ -36,7 +36,15 @@ node trials.mjs --hide-prompts --match-key match.key --out after.html --json aft
 node compare.mjs before.json after.json --out comparison.html
 ```
 
-Exit codes: 0 everything matched with no new failures, 1 a case passed before and fails now, 2 some cases could not be matched, 3 bad input. Cases are never matched by their position. With the same key, a case is followed through inserts, removals and reorders, and one whose ID, prompt or expected result changed is unmatched. Keep the key private and out of exports: anyone holding it can test guesses against the match values. The values also show that two exports contain the same case. Without a key, only unredacted summaries match, by ID, and prompt edits are not detected.
+To see more than two runs, give `history.mjs` 2 to 10 summaries, oldest first. Each case in the latest run gets a strip of its results, marked when it got worse, got better or keeps going back and forth:
+
+```sh
+node history.mjs before.json after.json --out history.html
+```
+
+It matches cases the same way and uses the same exit codes, based on each case's last matched result.
+
+Exit codes of `compare.mjs`: 0 everything matched with no new failures, 1 a case passed before and fails now, 2 some cases could not be matched, 3 bad input. Cases are never matched by their position. With the same key, a case is followed through inserts, removals and reorders, and one whose ID, prompt or expected result changed is unmatched. Keep the key private and out of exports: anyone holding it can test guesses against the match values. The values also show that two exports contain the same case. Without a key, only unredacted summaries match, by ID, and prompt edits are not detected.
 
 ## Tests
 
